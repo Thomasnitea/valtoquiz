@@ -76,6 +76,25 @@
     `);
   }
 
+  async function renderTeamSelectie() {
+    clearCountdown();
+    const anderen = await fetchOtherPlayers();
+    render(`
+      <div class="card team-selectie">
+        <p class="vraag-nummer">Vraag ${question.volgorde} &mdash; Teamronde!</p>
+        <h1>Kies je teamgenoot</h1>
+        <div class="team-lijst">
+          ${anderen
+            .map((p) => `<button class="team-knop" data-id="${p.id}">${escapeHtml(p.naam)}</button>`)
+            .join('')}
+        </div>
+      </div>
+    `);
+    document.querySelectorAll('.team-knop').forEach((btn) => {
+      btn.addEventListener('click', () => kiesTeamgenoot(btn.dataset.id));
+    });
+  }
+
   function renderVraag() {
     clearCountdown();
     const opties = question.opties;
@@ -195,6 +214,25 @@
     countdownTimer = setInterval(tick, 250);
   }
 
+  async function fetchOtherPlayers() {
+    const { data } = await supabase.from('players').select('id, naam').neq('id', player.id);
+    return data || [];
+  }
+
+  async function kiesTeamgenoot(teamgenootId) {
+    await supabase
+      .from('players')
+      .update({ teamgenoot_id: teamgenootId, team_koppel_vraag_id: question.id })
+      .eq('id', player.id);
+    await supabase
+      .from('players')
+      .update({ teamgenoot_id: player.id, team_koppel_vraag_id: question.id })
+      .eq('id', teamgenootId);
+    player.teamgenoot_id = teamgenootId;
+    player.team_koppel_vraag_id = question.id;
+    renderCurrentState();
+  }
+
   async function submitAnswer(index) {
     if (myAnswer) return; // al geantwoord
     const isCorrect = index === question.correct_index;
@@ -244,6 +282,19 @@
     return data || null;
   }
 
+  async function refreshOwnPlayer() {
+    if (!player) return;
+    const { data } = await supabase
+      .from('players')
+      .select('teamgenoot_id, team_koppel_vraag_id')
+      .eq('id', player.id)
+      .maybeSingle();
+    if (data) {
+      player.teamgenoot_id = data.teamgenoot_id;
+      player.team_koppel_vraag_id = data.team_koppel_vraag_id;
+    }
+  }
+
   async function refreshAndRender() {
     const { data: state } = await supabase.from('quiz_state').select('*').eq('id', 1).single();
     quizState = state;
@@ -256,6 +307,7 @@
       myAnswer = null;
     }
 
+    await refreshOwnPlayer();
     renderCurrentState();
   }
 
@@ -265,6 +317,9 @@
       case 'wachten':
         return renderWachten();
       case 'vraag': {
+        if (question.is_team_vraag && player.team_koppel_vraag_id !== question.id) {
+          return renderTeamSelectie();
+        }
         const deadlinePassed =
           quizState.question_started_at &&
           Date.now() >
@@ -291,6 +346,14 @@
         'postgres_changes',
         { event: '*', schema: 'public', table: 'quiz_state' },
         async () => {
+          await refreshAndRender();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'players' },
+        async () => {
+          // Bv. een teamgenoot die ons zojuist koppelde voor de huidige teamronde.
           await refreshAndRender();
         }
       )

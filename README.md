@@ -30,7 +30,8 @@ HTML/CSS/JavaScript zonder build-stap.
    `supabase/schema.sql` aan naar je eigen vragen, of voeg later rijen toe via de
    Supabase Table Editor (tabel `questions`). Velden: `volgorde` (1, 2, 3, ...), `tekst`,
    `opties` (JSON-array met antwoordopties), `correct_index` (0-based index van het juiste
-   antwoord in `opties`), `punten`, `tijdslimiet_sec`.
+   antwoord in `opties`), `punten`, `tijdslimiet_sec`, `is_team_vraag` (`true` voor een
+   teamronde, zie [Teamrondes](#teamrondes)).
 4. **API-sleutels invullen**: ga naar Project Settings → API in Supabase, kopieer de
    "Project URL" en de "anon public" key naar [`js/config.js`](js/config.js).
 5. **Lokaal testen**: open dit project in Claude Code / VS Code en start de dev-server
@@ -72,6 +73,39 @@ publiek te laten zien:
    vraagnummer opent voor stemmen → wacht tot iedereen geantwoord heeft (of de tijd om is)
    → "Onthul antwoord" → "Toon tussenstand" → volgende Canva-slide + "Volgende vraag".
 5. Na de laatste vraag verschijnt de eindstand op `leaderboard.html`.
+
+## Teamrondes
+
+Sommige vragen kunnen een **teamronde** zijn: spelers vormen een duo, en als één van de
+twee teamgenoten het goede antwoord geeft, krijgen **beiden** de punten.
+
+- **Markeren**: zet `is_team_vraag = true` op die vraag in de `questions`-tabel.
+- **Koppelen**: je kiest per teamronde opnieuw een teamgenoot (geen vaste partner voor het
+  hele event). Zodra zo'n vraag langskomt en je nog geen teamgenoot hebt gekozen vóór déze
+  vraag, toont `speler.html` een donker "Kies je teamgenoot"-scherm met een lijst van de
+  andere meespelende spelers. Kies je iemand, dan is die koppeling voor beiden meteen
+  vastgelegd — de ander schakelt automatisch door naar de normale vraag, zonder zelf iets
+  te hoeven doen.
+- **Scoren**: zodra je op "Onthul antwoord" klikt voor een teamvraag, verwerkt de app eerst
+  de teamscores: heeft minstens één van de twee teamgenoten het goed, dan krijgen beide
+  spelers de punten van die vraag op het leaderboard — ook als de ander zelf niet (op tijd)
+  heeft geantwoord.
+- **Bewust simpel**: wie als eerste een teamgenoot kiest "wint" de koppeling voor beiden
+  (geen bevestiging nodig van de ander), en er wordt niet voorkomen dat iemand per ongeluk
+  dubbel gekoppeld wordt. Voor een informeel event is dat een acceptabel risico.
+
+**Migratie voor een al bestaand Supabase-project**: draai dit eenmalig in de SQL Editor
+(nieuwe installaties krijgen dit al via `schema.sql`):
+
+```sql
+alter table questions add column if not exists is_team_vraag boolean not null default false;
+alter table players add column if not exists teamgenoot_id uuid references players(id);
+alter table players add column if not exists team_koppel_vraag_id int references questions(id);
+alter table answers alter column gekozen_index drop not null;
+
+create policy "anon kan spelers updaten (team)" on players for update using (true);
+create policy "anon kan antwoorden updaten (team)" on answers for update using (true);
+```
 
 ## Bekende beperkingen
 

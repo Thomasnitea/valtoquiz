@@ -45,11 +45,16 @@
     document.getElementById('start-btn').addEventListener('click', startQuiz);
   }
 
+  function teamBadge() {
+    return question.is_team_vraag ? `<p class="team-badge">Teamronde</p>` : '';
+  }
+
   function renderVraag() {
     const aantalGeantwoord = answersForQuestion.length;
     render(`
       <div class="host-scherm vraag">
         <p class="vraag-nummer">Vraag ${question.volgorde} / ${questions.length}</p>
+        ${teamBadge()}
         <h1>${escapeHtml(question.tekst)}</h1>
         <ul class="opties-lijst">
           ${question.opties.map((o) => `<li>${escapeHtml(o)}</li>`).join('')}
@@ -68,6 +73,7 @@
     const aantalGoed = answersForQuestion.filter((a) => a.is_correct).length;
     render(`
       <div class="host-scherm onthulling">
+        ${teamBadge()}
         <h1>${escapeHtml(question.tekst)}</h1>
         <p class="correct-antwoord">Juiste antwoord: <strong>${escapeHtml(correct)}</strong></p>
         <p class="teller">${aantalGoed} / ${answersForQuestion.length} had het goed</p>
@@ -157,6 +163,9 @@
   }
 
   async function onthulAntwoord() {
+    if (question.is_team_vraag) {
+      await verwerkTeamScores(question);
+    }
     await supabase.from('quiz_state').update({ fase: 'onthulling' }).eq('id', 1);
   }
 
@@ -194,8 +203,53 @@
   }
 
   async function loadPlayers() {
-    const { data } = await supabase.from('players').select('id, naam').order('created_at');
+    const { data } = await supabase
+      .from('players')
+      .select('id, naam, teamgenoot_id, team_koppel_vraag_id')
+      .order('created_at');
     players = data || [];
+  }
+
+  async function verwerkTeamScores(q) {
+    const { data: antwoorden } = await supabase.from('answers').select('*').eq('question_id', q.id);
+    const antwoordPerSpeler = {};
+    (antwoorden || []).forEach((a) => (antwoordPerSpeler[a.player_id] = a));
+
+    const verwerkt = new Set();
+    for (const speler of players) {
+      if (verwerkt.has(speler.id)) continue;
+      if (speler.team_koppel_vraag_id !== q.id || !speler.teamgenoot_id) continue;
+      const partnerId = speler.teamgenoot_id;
+      verwerkt.add(speler.id);
+      verwerkt.add(partnerId);
+
+      const eigenAntwoord = antwoordPerSpeler[speler.id];
+      const partnerAntwoord = antwoordPerSpeler[partnerId];
+      const teamGoed = (eigenAntwoord && eigenAntwoord.is_correct) || (partnerAntwoord && partnerAntwoord.is_correct);
+      if (!teamGoed) continue;
+
+      for (const [id, bestaand] of [
+        [speler.id, eigenAntwoord],
+        [partnerId, partnerAntwoord],
+      ]) {
+        if (bestaand) {
+          if (!bestaand.is_correct) {
+            await supabase
+              .from('answers')
+              .update({ is_correct: true, punten_behaald: q.punten })
+              .eq('id', bestaand.id);
+          }
+        } else {
+          await supabase.from('answers').insert({
+            player_id: id,
+            question_id: q.id,
+            gekozen_index: null,
+            is_correct: true,
+            punten_behaald: q.punten,
+          });
+        }
+      }
+    }
   }
 
   async function loadAnswersForQuestion(questionId) {

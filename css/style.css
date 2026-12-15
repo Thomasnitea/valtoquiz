@@ -163,6 +163,41 @@ body.speler .leaderboard li.eigen-score {
   outline: 2px solid var(--kleur-accent);
 }
 
+body.speler .team-selectie {
+  background: #000;
+  border-radius: 16px;
+  padding: 32px 20px;
+  margin: -24px;
+  width: calc(100% + 48px);
+}
+
+body.speler .team-selectie h1 {
+  color: #fff;
+}
+
+body.speler .team-selectie .vraag-nummer {
+  color: var(--kleur-accent);
+}
+
+body.speler .team-lijst {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+body.speler .team-knop {
+  padding: 18px;
+  font-size: 1.2rem;
+  background: #1a1a1a;
+  border: 2px solid #3a3a3a;
+  color: #fff;
+}
+
+body.speler .team-knop:active {
+  border-color: var(--kleur-accent);
+}
+
 /* ---- Host (presentatie) ---- */
 
 body.host .host-scherm {
@@ -216,6 +251,19 @@ body.host .countdown {
 body.host .correct-antwoord {
   font-size: 1.6rem;
   color: var(--kleur-tekst);
+}
+
+body.host .team-badge {
+  display: inline-block;
+  background: var(--kleur-accent);
+  color: #fff;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.9rem;
+  padding: 6px 16px;
+  border-radius: 999px;
+  margin-bottom: 12px;
 }
 
 body.host .leaderboard-lijst {
