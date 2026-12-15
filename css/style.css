@@ -93,15 +93,18 @@ body.speler label {
 
 body.speler .opties {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
-  margin-top: 20px;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 28px;
 }
 
 body.speler .optie-knop {
-  padding: 18px;
-  font-size: 1.15rem;
-  text-align: left;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3rem;
+  font-weight: 700;
   background: var(--kleur-kaart);
   border: 2px solid #39405c;
   color: var(--kleur-tekst);
@@ -121,8 +124,9 @@ body.speler .countdown {
 body.speler .vraag-nummer {
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  font-size: 0.85rem;
-  color: var(--kleur-subtekst);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--kleur-tekst);
 }
 
 body.speler .feedback {

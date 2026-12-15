@@ -1,5 +1,6 @@
 (function () {
   const STORAGE_KEY = 'valtoQuizPlayer';
+  const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
   const app = document.getElementById('app');
 
   let supabase = null;
@@ -81,13 +82,12 @@
     render(`
       <div class="card">
         <p class="vraag-nummer">Vraag ${question.volgorde}</p>
-        <h1>${escapeHtml(question.tekst)}</h1>
         <p id="countdown" class="countdown"></p>
         <div class="opties">
           ${opties
             .map(
               (optie, i) =>
-                `<button class="optie-knop optie-${i}" data-index="${i}">${escapeHtml(optie)}</button>`
+                `<button class="optie-knop optie-${i}" data-index="${i}">${LETTERS[i]}</button>`
             )
             .join('')}
         </div>
@@ -121,7 +121,7 @@
 
   function renderOnthulling() {
     clearCountdown();
-    const correct = question.opties[question.correct_index];
+    const correctLetter = LETTERS[question.correct_index];
     let feedback;
     if (!myAnswer) {
       feedback = `<p class="feedback fout">Je hebt niet geantwoord.</p>`;
@@ -132,8 +132,8 @@
     }
     render(`
       <div class="card">
-        <h1>${escapeHtml(question.tekst)}</h1>
-        <p class="correct-antwoord">Juiste antwoord: <strong>${escapeHtml(correct)}</strong></p>
+        <p class="vraag-nummer">Vraag ${question.volgorde}</p>
+        <p class="correct-antwoord">Juiste antwoord: <strong>${correctLetter}</strong></p>
         ${feedback}
       </div>
     `);

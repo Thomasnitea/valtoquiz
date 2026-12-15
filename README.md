@@ -7,10 +7,13 @@ HTML/CSS/JavaScript zonder build-stap.
 
 ## Hoe het werkt
 
-- `index.html` + `js/host.js` — het presentatiescherm (laptop → beamer/TV). Bedient de
-  quiz: QR-code tonen, vraag starten, antwoord onthullen, tussenstand tonen, volgende vraag.
-- `speler.html` + `js/speler.js` — het telefoonscherm voor deelnemers. Naam invullen,
-  antwoorden, feedback en tussenstand zien.
+- `index.html` + `js/host.js` — het bedieningspaneel (op je eigen laptop/telefoon, niet per
+  se geprojecteerd). Bedient de quiz: QR-code tonen, vraag starten, antwoord onthullen,
+  tussenstand tonen, volgende vraag. Toont de volledige vraag + antwoorden, puur voor je
+  eigen controle.
+- `speler.html` + `js/speler.js` — het telefoonscherm voor deelnemers. Naam invullen, en per
+  vraag alleen "Vraag {nummer}" + vier letterknoppen A/B/C/D (geen vraagtekst) — handig als
+  de echte vraag/afbeelding al op een ander scherm (bv. een Canva-presentatie) te zien is.
 - `leaderboard.html` + `js/leaderboard.js` — los scherm voor een 2e beeldscherm/TV: toont
   continu de actuele totaalstand, onafhankelijk van welke vraag er actief is.
 - Supabase (Postgres + Realtime) houdt spelers, vragen, antwoorden en de huidige quizfase
@@ -38,17 +41,37 @@ HTML/CSS/JavaScript zonder build-stap.
    [Netlify](https://netlify.com) (sleep de map in hun dashboard, of koppel een git-repo) —
    het is een statische site, geen build-commando nodig.
 
-## Tijdens het event
+## Gebruiken naast een Canva-presentatie (aanbevolen werkwijze)
 
-1. Open `index.html` op de laptop die aan de beamer/TV hangt.
-2. Laat deelnemers de QR-code scannen (opent `speler.html`) en hun naam invullen.
-3. Klik "Start quiz" zodra iedereen is aangesloten.
-4. Per vraag: wacht tot iedereen geantwoord heeft (of de tijd om is) → "Onthul antwoord" →
-   "Toon tussenstand" → "Volgende vraag".
-5. Na de laatste vraag verschijnt de eindstand.
+Canva blijft de visuele waarheid (vraagtekst, afbeeldingen); deze app regelt alleen het
+stemmen, scoren en het leaderboard. Rolverdeling:
 
-Optioneel: open `leaderboard.html` op een 2e scherm/TV voor een continu zichtbare,
-live-bijgewerkte totaalstand naast je hoofdpresentatie.
+- **Canva (hoofdscherm/beamer)** — toont de echte vraag + afbeelding, genummerd "Vraag 1",
+  "Vraag 2", enz. Jij bladert hier doorheen zoals altijd.
+- **`leaderboard.html` (2e scherm/TV)** — toont continu de live totaalstand.
+- **`index.html` (jouw bedieningspaneel)** — op je eigen telefoon of een niet-geprojecteerd
+  venster. Niet voor het publiek.
+- **`speler.html` (telefoons van deelnemers)** — toont alleen "Vraag {nummer}" + A/B/C/D.
+
+**Belangrijk:** het vraagnummer in Supabase (`questions.volgorde`) moet 1-op-1 overeenkomen
+met het vraagnummer dat je in Canva toont, zodat "Vraag 3" op het Canva-scherm en op de
+telefoon altijd hetzelfde zijn.
+
+**Tip — QR-code op een Canva-slide:** de join-link verandert niet, dus genereer 'm één keer
+en zet 'm als afbeelding in je eerste Canva-slide, dan hoef je `index.html` nooit aan het
+publiek te laten zien:
+`https://api.qrserver.com/v1/create-qr-code/?size=600x600&data=<je-live-url>/speler.html`
+(vervang `<je-live-url>` door bv. `https://valtoquiz.vercel.app`).
+
+**Tijdens het event:**
+
+1. Open `index.html` zelf (niet geprojecteerd) en `leaderboard.html` op het 2e scherm.
+2. Laat deelnemers de QR-code (vanaf de Canva-slide) scannen en hun naam invullen.
+3. Klik "Start quiz" op je eigen apparaat zodra iedereen is aangesloten.
+4. Per vraag: toon de vraag op Canva, klik "Start quiz"/"Volgende vraag" zodat dat
+   vraagnummer opent voor stemmen → wacht tot iedereen geantwoord heeft (of de tijd om is)
+   → "Onthul antwoord" → "Toon tussenstand" → volgende Canva-slide + "Volgende vraag".
+5. Na de laatste vraag verschijnt de eindstand op `leaderboard.html`.
 
 ## Bekende beperkingen
 
