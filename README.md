@@ -11,6 +11,8 @@ HTML/CSS/JavaScript zonder build-stap.
   quiz: QR-code tonen, vraag starten, antwoord onthullen, tussenstand tonen, volgende vraag.
 - `speler.html` + `js/speler.js` — het telefoonscherm voor deelnemers. Naam invullen,
   antwoorden, feedback en tussenstand zien.
+- `leaderboard.html` + `js/leaderboard.js` — los scherm voor een 2e beeldscherm/TV: toont
+  continu de actuele totaalstand, onafhankelijk van welke vraag er actief is.
 - Supabase (Postgres + Realtime) houdt spelers, vragen, antwoorden en de huidige quizfase
   bij; alle schermen abonneren zich hierop zodat ze automatisch meebewegen.
 
@@ -45,6 +47,9 @@ HTML/CSS/JavaScript zonder build-stap.
    "Toon tussenstand" → "Volgende vraag".
 5. Na de laatste vraag verschijnt de eindstand.
 
+Optioneel: open `leaderboard.html` op een 2e scherm/TV voor een continu zichtbare,
+live-bijgewerkte totaalstand naast je hoofdpresentatie.
+
 ## Bekende beperkingen
 
 Dit is bewust simpel gehouden voor een eenmalig, informeel event:
@@ -58,3 +63,8 @@ Dit is bewust simpel gehouden voor een eenmalig, informeel event:
 - **Eén quiz tegelijk** — er is geen ondersteuning voor meerdere gelijktijdige
   quizrooms/sessies; voor een volgend event zet je gewoon de `quiz_state`-rij en de
   antwoorden/spelers terug naar een beginstand (of maak een nieuw Supabase-project).
+- **Gratis Supabase-project pauzeert bij inactiviteit**: na ongeveer een week zonder
+  gebruik zet Supabase een gratis project automatisch op pauze (de app werkt dan niet
+  meer, en de URL lijkt zelfs niet meer te bestaan). Log vóór een event even in op
+  [supabase.com/dashboard](https://supabase.com/dashboard) en klik "Restore"/"Resume" als
+  je dit ziet — URL en keys blijven hetzelfde.
