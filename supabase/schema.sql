@@ -17,8 +17,15 @@ create table if not exists questions (
   id serial primary key,
   volgorde int not null,
   tekst text not null,
-  opties jsonb not null,       -- bv. ["Optie A", "Optie B", "Optie C", "Optie D"]
-  correct_index int not null,  -- index (0-based) in "opties" van het juiste antwoord
+  -- "mc" (meerkeuze, standaard), "selectie" (1-4 spelers aanwijzen) of "volgorde" (items
+  -- rangschikken) -- zie "Vraagtypes: selectie en volgorde" in de README.
+  vraag_type text not null default 'mc' check (vraag_type in ('mc', 'selectie', 'volgorde')),
+  opties jsonb,                -- mc: bv. ["Optie A", "Optie B", "Optie C", "Optie D"]
+                                -- volgorde: vaste items om te ordenen, bv. ["A", "B", "C"];
+                                -- leeg/null = de live spelerslijst wordt geordend
+  correct_index int,           -- mc: index (0-based) in "opties" van het juiste antwoord
+  juiste_namen jsonb,          -- selectie: array met de juiste naam/namen, bv. ["Sven", "Nils"]
+  juiste_volgorde jsonb,       -- volgorde: de juiste volgorde als array, bv. ["C", "A", "B"]
   punten int not null default 1000,
   tijdslimiet_sec int not null default 20,
   is_team_vraag boolean not null default false -- true = teamronde (score voor beiden bij 1 goed antwoord)
@@ -33,7 +40,9 @@ create table if not exists answers (
   id uuid primary key default gen_random_uuid(),
   player_id uuid not null references players(id) on delete cascade,
   question_id int not null references questions(id) on delete cascade,
-  gekozen_index int, -- mag leeg zijn: teamgenoot kan score "erven" zonder zelf te antwoorden
+  gekozen_index int, -- mc: mag leeg zijn: teamgenoot kan score "erven" zonder zelf te antwoorden
+  gekozen_namen jsonb,    -- selectie: door de speler gekozen naam/namen
+  gekozen_volgorde jsonb, -- volgorde: door de speler ingediende volgorde
   is_correct boolean not null,
   punten_behaald int not null default 0,
   answered_at timestamptz not null default now(),
@@ -79,8 +88,19 @@ create policy "anon kan alles lezen - quiz_state" on quiz_state for select using
 create policy "anon kan quiz_state aanpassen" on quiz_state for update using (true);
 
 -- Voorbeeldvragen (pas aan of vul aan naar wens)
-insert into questions (volgorde, tekst, opties, correct_index, punten, tijdslimiet_sec, is_team_vraag) values
-  (1, 'Wat is de hoofdstad van Nederland?', '["Rotterdam", "Amsterdam", "Utrecht", "Den Haag"]', 1, 1000, 20, false),
-  (2, 'In welk jaar is CKV Valto opgericht?', '["1920", "1935", "1950", "1965"]', 1, 1000, 20, false),
-  (3, 'Hoeveel spelers staan er bij korfbal per team op het veld?', '["6", "8", "11", "7"]', 1, 1000, 20, true)
+insert into questions (volgorde, tekst, vraag_type, opties, correct_index, punten, tijdslimiet_sec, is_team_vraag) values
+  (1, 'Wat is de hoofdstad van Nederland?', 'mc', '["Rotterdam", "Amsterdam", "Utrecht", "Den Haag"]', 1, 1000, 20, false),
+  (2, 'In welk jaar is CKV Valto opgericht?', 'mc', '["1920", "1935", "1950", "1965"]', 1, 1000, 20, false),
+  (3, 'Hoeveel spelers staan er bij korfbal per team op het veld?', 'mc', '["6", "8", "11", "7"]', 1, 1000, 20, true)
+on conflict do nothing;
+
+-- Voorbeeld van een "selectie"-vraag (speler wijst 1-4 medespelers aan): vul "juiste_namen"
+-- met de namen zoals ze straks bij het aanmelden worden ingevuld.
+insert into questions (volgorde, tekst, vraag_type, juiste_namen, punten, tijdslimiet_sec, is_team_vraag) values
+  (4, 'Voorbeeld: wie hoor je in dit lied?', 'selectie', '["Naam 1"]', 1000, 20, false)
+on conflict do nothing;
+
+-- Voorbeeld van een "volgorde"-vraag met vaste items (A/B/C, inhoud staat op het scherm):
+insert into questions (volgorde, tekst, vraag_type, opties, juiste_volgorde, punten, tijdslimiet_sec, is_team_vraag) values
+  (5, 'Voorbeeld: zet A, B en C op de juiste volgorde', 'volgorde', '["A", "B", "C"]', '["C", "A", "B"]', 1000, 20, true)
 on conflict do nothing;

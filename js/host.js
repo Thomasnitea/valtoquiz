@@ -49,16 +49,47 @@
     return question.is_team_vraag ? `<p class="team-badge">Teamronde</p>` : '';
   }
 
+  const TYPE_LABELS = { selectie: 'Selectie', volgorde: 'Volgorde' };
+
+  function typeBadge() {
+    const label = TYPE_LABELS[question.vraag_type];
+    return label ? `<p class="type-badge">${label}</p>` : '';
+  }
+
+  function optiesHtml() {
+    if (question.vraag_type === 'selectie') {
+      return `<p class="vraag-uitleg">Spelers kiezen max. 4 namen uit alle deelnemers.</p>`;
+    }
+    if (question.vraag_type === 'volgorde') {
+      if (question.opties && question.opties.length) {
+        return `<ul class="opties-lijst">${question.opties.map((o) => `<li>${escapeHtml(o)}</li>`).join('')}</ul>`;
+      }
+      return `<p class="vraag-uitleg">Spelers rangschikken alle deelnemers (${players.length}).</p>`;
+    }
+    return `<ul class="opties-lijst">${question.opties.map((o) => `<li>${escapeHtml(o)}</li>`).join('')}</ul>`;
+  }
+
+  function juisteAntwoordHtml() {
+    if (question.vraag_type === 'selectie') {
+      const namen = Array.isArray(question.juiste_namen) ? question.juiste_namen : [];
+      return escapeHtml(namen.join(', '));
+    }
+    if (question.vraag_type === 'volgorde') {
+      const volgorde = Array.isArray(question.juiste_volgorde) ? question.juiste_volgorde : [];
+      return escapeHtml(volgorde.join(' → '));
+    }
+    return escapeHtml(question.opties[question.correct_index]);
+  }
+
   function renderVraag() {
     const aantalGeantwoord = answersForQuestion.length;
     render(`
       <div class="host-scherm vraag">
         <p class="vraag-nummer">Vraag ${question.volgorde} / ${questions.length}</p>
         ${teamBadge()}
+        ${typeBadge()}
         <h1>${escapeHtml(question.tekst)}</h1>
-        <ul class="opties-lijst">
-          ${question.opties.map((o) => `<li>${escapeHtml(o)}</li>`).join('')}
-        </ul>
+        ${optiesHtml()}
         <p id="countdown" class="countdown"></p>
         <p class="teller">${aantalGeantwoord} / ${players.length} heeft geantwoord</p>
         <button id="onthul-btn">Onthul antwoord</button>
@@ -69,13 +100,13 @@
   }
 
   function renderOnthulling() {
-    const correct = question.opties[question.correct_index];
     const aantalGoed = answersForQuestion.filter((a) => a.is_correct).length;
     render(`
       <div class="host-scherm onthulling">
         ${teamBadge()}
+        ${typeBadge()}
         <h1>${escapeHtml(question.tekst)}</h1>
-        <p class="correct-antwoord">Juiste antwoord: <strong>${escapeHtml(correct)}</strong></p>
+        <p class="correct-antwoord">Juiste antwoord: <strong>${juisteAntwoordHtml()}</strong></p>
         <p class="teller">${aantalGoed} / ${answersForQuestion.length} had het goed</p>
         <button id="leaderboard-btn">Toon tussenstand</button>
       </div>

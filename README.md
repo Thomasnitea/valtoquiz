@@ -29,9 +29,11 @@ HTML/CSS/JavaScript zonder build-stap.
 3. **Eigen vragen invullen**: pas de `insert into questions (...)` sectie onderaan
    `supabase/schema.sql` aan naar je eigen vragen, of voeg later rijen toe via de
    Supabase Table Editor (tabel `questions`). Velden: `volgorde` (1, 2, 3, ...), `tekst`,
-   `opties` (JSON-array met antwoordopties), `correct_index` (0-based index van het juiste
-   antwoord in `opties`), `punten`, `tijdslimiet_sec`, `is_team_vraag` (`true` voor een
-   teamronde, zie [Teamrondes](#teamrondes)).
+   `vraag_type` (`mc`, `selectie` of `volgorde`, zie
+   [Vraagtypes: selectie en volgorde](#vraagtypes-selectie-en-volgorde)), `opties`
+   (JSON-array met antwoordopties, bij `mc`), `correct_index` (0-based index van het juiste
+   antwoord in `opties`, bij `mc`), `punten`, `tijdslimiet_sec`, `is_team_vraag` (`true` voor
+   een teamronde, zie [Teamrondes](#teamrondes)).
 4. **API-sleutels invullen**: ga naar Project Settings → API in Supabase, kopieer de
    "Project URL" en de "anon public" key naar [`js/config.js`](js/config.js).
 5. **Lokaal testen**: open dit project in Claude Code / VS Code en start de dev-server
@@ -105,6 +107,63 @@ alter table answers alter column gekozen_index drop not null;
 
 create policy "anon kan spelers updaten (team)" on players for update using (true);
 create policy "anon kan antwoorden updaten (team)" on answers for update using (true);
+```
+
+## Vraagtypes: selectie en volgorde
+
+Naast gewone meerkeuzevragen (`vraag_type = 'mc'`, het standaard gedrag) kan een vraag ook
+een **selectie**- of **volgorde**-vraag zijn. In beide gevallen toont de telefoon (net als bij
+`mc`) geen afbeelding/audio — die blijft op je presentatiescherm staan, de app regelt alleen
+het antwoorden.
+
+### Selectie — speler wijst 1 tot 4 medespelers aan
+
+Bijvoorbeeld "wie hoor je in dit lied?" of "wie staat er op deze screenshot?". De speler kiest
+uit de lijst van **alle** meespelende deelnemers (geen vrij invulveld, dus geen typefouten),
+tot maximaal 4 tegelijk.
+
+- `vraag_type = 'selectie'`
+- `juiste_namen`: JSON-array met de juiste naam/namen, bv. `["Sven", "Nils"]`
+- Scoren: alles-of-niets — alleen de volle punten als de gekozen namen exact overeenkomen met
+  `juiste_namen` (volgorde maakt niet uit).
+
+### Volgorde — speler zet items op de juiste volgorde
+
+Bijvoorbeeld een tijdlijn ("zet A, B en C op volgorde") of een ranking ("rangschik alle
+spelers"). Elk item krijgt een dropdown (positie 1, 2, 3, ...); de bevestigknop wordt pas
+actief als elke positie precies één keer gebruikt is.
+
+- `vraag_type = 'volgorde'`
+- `opties`: vaste items om te ordenen (bv. `["A", "B", "C"]`) — laat dit leeg/`null` om in
+  plaats daarvan **alle meespelende deelnemers** te laten rangschikken (voor een
+  "rank de spelers"-vraag); de spelerslijst hoeft dan niet vooraf bekend te zijn.
+- `juiste_volgorde`: JSON-array met de juiste volgorde, bv. `["C", "A", "B"]` of een geordende
+  namenlijst.
+- Scoren: **deelpunten** naar rato van het aantal juiste posities (`punten × aantal_juist /
+  aantal_items`, afgerond) — zo levert een bijna-goede ranking van bijvoorbeeld 10 spelers nog
+  iets op. Bij een teamronde (`is_team_vraag = true`) erft de teamgenoot alleen de volle punten
+  als de volgorde **volledig** juist is (zelfde regel als "minstens één had het 100% goed" bij
+  andere teamvragen).
+
+**Let op:** als er tijdens een selectie- of volgordevraag een nieuwe speler meedoet, wordt bij
+andere spelers die nog aan het kiezen zijn het scherm ververst en hun nog-niet-verzonden keuze
+gereset (ze kunnen gewoon opnieuw kiezen — er gaat niets verloren, want er is nog niets
+verzonden). Voor een informeel event is dat een acceptabel risico; iedereen is in de praktijk
+al aangesloten vóórdat de quiz start.
+
+**Migratie voor een al bestaand Supabase-project**: draai dit eenmalig in de SQL Editor
+(nieuwe installaties krijgen dit al via `schema.sql`):
+
+```sql
+alter table questions add column if not exists vraag_type text not null default 'mc';
+alter table questions add constraint questions_vraag_type_check check (vraag_type in ('mc', 'selectie', 'volgorde'));
+alter table questions alter column opties drop not null;
+alter table questions alter column correct_index drop not null;
+alter table questions add column if not exists juiste_namen jsonb;
+alter table questions add column if not exists juiste_volgorde jsonb;
+
+alter table answers add column if not exists gekozen_namen jsonb;
+alter table answers add column if not exists gekozen_volgorde jsonb;
 ```
 
 ## Bekende beperkingen

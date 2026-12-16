@@ -6,6 +6,7 @@
   --kleur-accent: #ff4f8b;
   --kleur-goed: #35d07f;
   --kleur-fout: #ff5c5c;
+  --kleur-deels: #f5b942;
   --kleur-knop: #ff4f8b;
   --kleur-knop-tekst: #ffffff;
 }
@@ -143,6 +144,72 @@ body.speler .feedback.fout {
   color: var(--kleur-fout);
 }
 
+body.speler .feedback.deels {
+  color: var(--kleur-deels);
+}
+
+body.speler .instructie {
+  margin-top: 4px;
+}
+
+body.speler .selectie-lijst {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+body.speler .selectie-knop {
+  padding: 16px;
+  font-size: 1.1rem;
+  background: var(--kleur-kaart);
+  border: 2px solid #39405c;
+  color: var(--kleur-tekst);
+}
+
+body.speler .selectie-knop.gekozen {
+  border-color: var(--kleur-accent);
+  background: var(--kleur-accent);
+  color: #fff;
+}
+
+body.speler .volgorde-lijst {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+body.speler .volgorde-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--kleur-kaart);
+  border: 2px solid #39405c;
+}
+
+body.speler .volgorde-label {
+  font-size: 1.1rem;
+  text-align: left;
+}
+
+body.speler .volgorde-item select {
+  font-size: 1.1rem;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #39405c;
+  background: var(--kleur-achtergrond);
+  color: var(--kleur-tekst);
+}
+
+body.speler #submit-selectie-btn,
+body.speler #submit-volgorde-btn {
+  margin-top: 20px;
+  width: 100%;
+}
+
 body.speler .leaderboard {
   list-style: none;
   padding: 0;
@@ -264,6 +331,25 @@ body.host .team-badge {
   padding: 6px 16px;
   border-radius: 999px;
   margin-bottom: 12px;
+}
+
+body.host .type-badge {
+  display: inline-block;
+  background: #39405c;
+  color: #fff;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.9rem;
+  padding: 6px 16px;
+  border-radius: 999px;
+  margin-bottom: 12px;
+  margin-left: 8px;
+}
+
+body.host .vraag-uitleg {
+  font-size: 1.3rem;
+  margin: 24px 0;
 }
 
 body.host .leaderboard-lijst {

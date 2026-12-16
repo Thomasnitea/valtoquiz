@@ -95,6 +95,119 @@
     });
   }
 
+  async function renderSelectieVraag() {
+    clearCountdown();
+    const MAX = 4;
+    const spelers = await fetchAllPlayers();
+    const gekozen = new Set();
+
+    function huidigeHtml() {
+      return `
+        <div class="card">
+          <p class="vraag-nummer">Vraag ${question.volgorde}</p>
+          <p id="countdown" class="countdown"></p>
+          <p class="instructie">Kies wie je bedoelt (max ${MAX})</p>
+          <div class="selectie-lijst">
+            ${spelers
+              .map(
+                (p) =>
+                  `<button type="button" class="selectie-knop ${gekozen.has(p.id) ? 'gekozen' : ''}" data-id="${p.id}" ${
+                    !gekozen.has(p.id) && gekozen.size >= MAX ? 'disabled' : ''
+                  }>${escapeHtml(p.naam)}</button>`
+              )
+              .join('')}
+          </div>
+          <button id="submit-selectie-btn" ${gekozen.size === 0 ? 'disabled' : ''}>Bevestig keuze</button>
+        </div>
+      `;
+    }
+
+    function rerender() {
+      render(huidigeHtml());
+      document.querySelectorAll('.selectie-knop').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.id;
+          if (gekozen.has(id)) gekozen.delete(id);
+          else if (gekozen.size < MAX) gekozen.add(id);
+          rerender();
+        });
+      });
+      document.getElementById('submit-selectie-btn').addEventListener('click', () => {
+        const namen = spelers.filter((p) => gekozen.has(p.id)).map((p) => p.naam);
+        submitSelectie(namen);
+      });
+      startCountdown();
+    }
+
+    rerender();
+  }
+
+  async function renderVolgordeVraag() {
+    clearCountdown();
+    const items =
+      question.opties && question.opties.length ? question.opties : (await fetchAllPlayers()).map((p) => p.naam);
+    const posities = new Array(items.length).fill(null); // 1-based positie per item-index
+
+    function isCompleet() {
+      return posities.every((p) => p !== null);
+    }
+
+    function huidigeHtml() {
+      return `
+        <div class="card">
+          <p class="vraag-nummer">Vraag ${question.volgorde}</p>
+          <p id="countdown" class="countdown"></p>
+          <p class="instructie">Zet op de juiste volgorde</p>
+          <div class="volgorde-lijst">
+            ${items
+              .map((item, i) => {
+                const opties = items
+                  .map((_, pos) => {
+                    const posNum = pos + 1;
+                    const genomenDoorAnder = posities.some((p, j) => j !== i && p === posNum);
+                    return `<option value="${posNum}" ${posities[i] === posNum ? 'selected' : ''} ${
+                      genomenDoorAnder ? 'disabled' : ''
+                    }>${posNum}</option>`;
+                  })
+                  .join('');
+                return `
+                  <div class="volgorde-item">
+                    <span class="volgorde-label">${escapeHtml(item)}</span>
+                    <select data-index="${i}">
+                      <option value="">-</option>
+                      ${opties}
+                    </select>
+                  </div>`;
+              })
+              .join('')}
+          </div>
+          <button id="submit-volgorde-btn" ${isCompleet() ? '' : 'disabled'}>Bevestig volgorde</button>
+        </div>
+      `;
+    }
+
+    function rerender() {
+      render(huidigeHtml());
+      document.querySelectorAll('.volgorde-lijst select').forEach((sel) => {
+        sel.addEventListener('change', () => {
+          const i = Number(sel.dataset.index);
+          posities[i] = sel.value ? Number(sel.value) : null;
+          rerender();
+        });
+      });
+      document.getElementById('submit-volgorde-btn').addEventListener('click', () => {
+        const volgorde = new Array(items.length);
+        posities.forEach((pos, i) => {
+          volgorde[pos - 1] = items[i];
+        });
+        submitVolgorde(volgorde);
+      });
+      startCountdown();
+    }
+
+    rerender();
+  }
+
   function renderVraag() {
     clearCountdown();
     const opties = question.opties;
@@ -140,19 +253,31 @@
 
   function renderOnthulling() {
     clearCountdown();
-    const correctLetter = LETTERS[question.correct_index];
+    let juisteAntwoordHtml;
+    if (question.vraag_type === 'selectie') {
+      const namen = Array.isArray(question.juiste_namen) ? question.juiste_namen : [];
+      juisteAntwoordHtml = `Juist antwoord: <strong>${escapeHtml(namen.join(', '))}</strong>`;
+    } else if (question.vraag_type === 'volgorde') {
+      const volgorde = Array.isArray(question.juiste_volgorde) ? question.juiste_volgorde : [];
+      juisteAntwoordHtml = `Juiste volgorde: <strong>${escapeHtml(volgorde.join(' → '))}</strong>`;
+    } else {
+      juisteAntwoordHtml = `Juiste antwoord: <strong>${LETTERS[question.correct_index]}</strong>`;
+    }
+
     let feedback;
     if (!myAnswer) {
       feedback = `<p class="feedback fout">Je hebt niet geantwoord.</p>`;
     } else if (myAnswer.is_correct) {
       feedback = `<p class="feedback goed">Goed zo! +${myAnswer.punten_behaald} punten</p>`;
+    } else if (myAnswer.punten_behaald > 0) {
+      feedback = `<p class="feedback deels">Deels goed! +${myAnswer.punten_behaald} punten</p>`;
     } else {
       feedback = `<p class="feedback fout">Helaas, dat was niet goed.</p>`;
     }
     render(`
       <div class="card">
         <p class="vraag-nummer">Vraag ${question.volgorde}</p>
-        <p class="correct-antwoord">Juiste antwoord: <strong>${correctLetter}</strong></p>
+        <p class="correct-antwoord">${juisteAntwoordHtml}</p>
         ${feedback}
       </div>
     `);
@@ -201,6 +326,7 @@
   }
 
   function startCountdown() {
+    clearCountdown();
     const el = document.getElementById('countdown');
     if (!el || !quizState.question_started_at || !question) return;
     const deadline =
@@ -216,6 +342,11 @@
 
   async function fetchOtherPlayers() {
     const { data } = await supabase.from('players').select('id, naam').neq('id', player.id);
+    return data || [];
+  }
+
+  async function fetchAllPlayers() {
+    const { data } = await supabase.from('players').select('id, naam');
     return data || [];
   }
 
@@ -243,6 +374,54 @@
         player_id: player.id,
         question_id: question.id,
         gekozen_index: index,
+        is_correct: isCorrect,
+        punten_behaald: punten,
+      })
+      .select()
+      .single();
+    if (!error) {
+      myAnswer = data;
+      renderVerzonden();
+    }
+  }
+
+  async function submitSelectie(namen) {
+    if (myAnswer) return; // al geantwoord
+    const juist = Array.isArray(question.juiste_namen) ? question.juiste_namen : [];
+    const gekozenSet = new Set(namen);
+    const juistSet = new Set(juist);
+    const isCorrect =
+      gekozenSet.size === juistSet.size && [...gekozenSet].every((naam) => juistSet.has(naam));
+    const punten = isCorrect ? question.punten : 0;
+    const { data, error } = await supabase
+      .from('answers')
+      .insert({
+        player_id: player.id,
+        question_id: question.id,
+        gekozen_namen: namen,
+        is_correct: isCorrect,
+        punten_behaald: punten,
+      })
+      .select()
+      .single();
+    if (!error) {
+      myAnswer = data;
+      renderVerzonden();
+    }
+  }
+
+  async function submitVolgorde(volgorde) {
+    if (myAnswer) return; // al geantwoord
+    const juist = Array.isArray(question.juiste_volgorde) ? question.juiste_volgorde : [];
+    const aantalJuist = volgorde.reduce((acc, item, i) => acc + (item === juist[i] ? 1 : 0), 0);
+    const isCorrect = juist.length > 0 && aantalJuist === juist.length;
+    const punten = juist.length > 0 ? Math.round((question.punten * aantalJuist) / juist.length) : 0;
+    const { data, error } = await supabase
+      .from('answers')
+      .insert({
+        player_id: player.id,
+        question_id: question.id,
+        gekozen_volgorde: volgorde,
         is_correct: isCorrect,
         punten_behaald: punten,
       })
@@ -326,6 +505,8 @@
             new Date(quizState.question_started_at).getTime() + question.tijdslimiet_sec * 1000;
         if (myAnswer) return renderVerzonden();
         if (deadlinePassed) return renderTijdOm();
+        if (question.vraag_type === 'selectie') return renderSelectieVraag();
+        if (question.vraag_type === 'volgorde') return renderVolgordeVraag();
         return renderVraag();
       }
       case 'onthulling':
