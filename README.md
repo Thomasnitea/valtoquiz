@@ -8,9 +8,11 @@ HTML/CSS/JavaScript zonder build-stap.
 ## Hoe het werkt
 
 - `index.html` + `js/host.js` — het bedieningspaneel (op je eigen laptop/telefoon, niet per
-  se geprojecteerd). Bedient de quiz: QR-code tonen, vraag starten, antwoord onthullen,
-  tussenstand tonen, volgende vraag. Toont de volledige vraag + antwoorden, puur voor je
-  eigen controle.
+  se geprojecteerd). Toont QR-code/start-knop, en daarna per vraag de antwoordopties en een
+  teller "X / Y heeft geantwoord", puur voor je eigen controle (de vraagtekst zelf staat al
+  in Canva). Geen timer: zodra iedereen heeft geantwoord, gaat de app vanzelf door naar het
+  juiste antwoord, dan de tussenstand (max. 30 sec) en de volgende vraag — zie
+  [Automatisch verlopen, geen timer per vraag](#automatisch-verlopen-geen-timer-per-vraag).
 - `speler.html` + `js/speler.js` — het telefoonscherm voor deelnemers. Naam kiezen uit een
   vaste lijst, en per vraag alleen "Vraag {nummer}" + vier letterknoppen A/B/C/D (geen
   vraagtekst) — handig als de echte vraag/afbeelding al op een ander scherm (bv. een
@@ -30,11 +32,12 @@ HTML/CSS/JavaScript zonder build-stap.
 3. **Eigen vragen invullen**: pas de `insert into questions (...)` sectie onderaan
    `supabase/schema.sql` aan naar je eigen vragen, of voeg later rijen toe via de
    Supabase Table Editor (tabel `questions`). Velden: `volgorde` (1, 2, 3, ...), `tekst`,
-   `vraag_type` (`mc`, `selectie` of `volgorde`, zie
-   [Vraagtypes: selectie en volgorde](#vraagtypes-selectie-en-volgorde)), `opties`
+   `vraag_type` (`mc`, `selectie`, `volgorde` of `ranking`, zie
+   [Vraagtypes: selectie, volgorde en ranking](#vraagtypes-selectie-volgorde-en-ranking)), `opties`
    (JSON-array met antwoordopties, bij `mc`), `correct_index` (0-based index van het juiste
-   antwoord in `opties`, bij `mc`), `punten`, `tijdslimiet_sec`, `is_team_vraag` (`true` voor
-   een teamronde, zie [Teamrondes](#teamrondes)).
+   antwoord in `opties`, bij `mc`), `punten`, `is_team_vraag` (`true` voor een teamronde, zie
+   [Teamrondes](#teamrondes)). `tijdslimiet_sec` staat nog in het schema maar wordt niet meer
+   gebruikt — zie [Automatisch verlopen, geen timer per vraag](#automatisch-verlopen-geen-timer-per-vraag).
 4. **API-sleutels invullen**: ga naar Project Settings → API in Supabase, kopieer de
    "Project URL" en de "anon public" key naar [`js/config.js`](js/config.js).
 5. **Lokaal testen**: open dit project in Claude Code / VS Code en start de dev-server
@@ -73,9 +76,28 @@ publiek te laten zien:
 2. Laat deelnemers de QR-code (vanaf de Canva-slide) scannen en hun naam invullen.
 3. Klik "Start quiz" op je eigen apparaat zodra iedereen is aangesloten.
 4. Per vraag: toon de vraag op Canva, klik "Start quiz"/"Volgende vraag" zodat dat
-   vraagnummer opent voor stemmen → wacht tot iedereen geantwoord heeft (of de tijd om is)
-   → "Onthul antwoord" → "Toon tussenstand" → volgende Canva-slide + "Volgende vraag".
+   vraagnummer opent voor stemmen. Daarna hoef je niets meer te klikken: zodra iedereen
+   geantwoord heeft, toont de app vanzelf het juiste antwoord en daarna de tussenstand
+   (max. 30 sec), en gaat dan automatisch door naar de volgende vraag — blader op dat moment
+   zelf door naar de volgende Canva-slide. Zie
+   [Automatisch verlopen, geen timer per vraag](#automatisch-verlopen-geen-timer-per-vraag)
+   voor de knoppen die je als noodgreep kunt gebruiken.
 5. Na de laatste vraag verschijnt de eindstand op `leaderboard.html`.
+
+## Automatisch verlopen, geen timer per vraag
+
+Spelers hebben geen deadline meer per vraag (`speler.html` toont dus ook geen aftel-timer) —
+de vraag blijft gewoon open totdat **alle** aangemelde spelers hebben geantwoord. Zodra dat
+zo is, verloopt de rest vanzelf, zonder dat jij hoeft te klikken:
+
+1. **Vraag** → zodra iedereen heeft geantwoord: automatisch door naar **juiste antwoord**.
+2. **Juiste antwoord** (5 sec) → automatisch door naar **tussenstand**.
+3. **Tussenstand** (max. 30 sec) → automatisch door naar de **volgende vraag** (of de
+   eindstand, na de laatste vraag).
+
+De knoppen "Onthul antwoord" / "Toon tussenstand" / "Volgende vraag" op `index.html` blijven
+gewoon werken als noodgreep — bijvoorbeeld als iemands telefoon vastloopt en diegene nooit
+meer antwoordt, klik je gewoon handmatig door zodat de quiz niet vast komt te zitten.
 
 ## Teamrondes
 
@@ -89,10 +111,10 @@ twee teamgenoten het goede antwoord geeft, krijgen **beiden** de punten.
   andere meespelende spelers. Kies je iemand, dan is die koppeling voor beiden meteen
   vastgelegd — de ander schakelt automatisch door naar de normale vraag, zonder zelf iets
   te hoeven doen.
-- **Scoren**: zodra je op "Onthul antwoord" klikt voor een teamvraag, verwerkt de app eerst
-  de teamscores: heeft minstens één van de twee teamgenoten het goed, dan krijgen beide
-  spelers de punten van die vraag op het leaderboard — ook als de ander zelf niet (op tijd)
-  heeft geantwoord.
+- **Scoren**: zodra het juiste antwoord getoond wordt voor een teamvraag (automatisch, of via
+  de noodgreep-knop "Onthul antwoord"), verwerkt de app eerst de teamscores: heeft minstens
+  één van de twee teamgenoten het goed, dan krijgen beide spelers de punten van die vraag op
+  het leaderboard — ook als de ander zelf niet heeft geantwoord.
 - **Bewust simpel**: wie als eerste een teamgenoot kiest "wint" de koppeling voor beiden
   (geen bevestiging nodig van de ander), en er wordt niet voorkomen dat iemand per ongeluk
   dubbel gekoppeld wordt. Voor een informeel event is dat een acceptabel risico.
@@ -110,12 +132,12 @@ create policy "anon kan spelers updaten (team)" on players for update using (tru
 create policy "anon kan antwoorden updaten (team)" on answers for update using (true);
 ```
 
-## Vraagtypes: selectie en volgorde
+## Vraagtypes: selectie, volgorde en ranking
 
-Naast gewone meerkeuzevragen (`vraag_type = 'mc'`, het standaard gedrag) kan een vraag ook
-een **selectie**- of **volgorde**-vraag zijn. In beide gevallen toont de telefoon (net als bij
-`mc`) geen afbeelding/audio — die blijft op je presentatiescherm staan, de app regelt alleen
-het antwoorden.
+Naast gewone meerkeuzevragen (`vraag_type = 'mc'`, het standaard gedrag, **1 punt** per goed
+antwoord) kan een vraag ook een **selectie**-, **volgorde**- of **ranking**-vraag zijn. In alle
+gevallen toont de telefoon (net als bij `mc`) geen afbeelding/audio — die blijft op je
+presentatiescherm staan, de app regelt alleen het antwoorden.
 
 ### Selectie — speler wijst 1 tot 4 medespelers aan
 
@@ -125,43 +147,54 @@ tot maximaal 4 tegelijk.
 
 - `vraag_type = 'selectie'`
 - `juiste_namen`: JSON-array met de juiste naam/namen, bv. `["Sven", "Nils"]`
-- Scoren: alles-of-niets — alleen de volle punten als de gekozen namen exact overeenkomen met
-  `juiste_namen` (volgorde maakt niet uit).
+- Scoren: alles-of-niets — **1 punt** als de gekozen namen exact overeenkomen met
+  `juiste_namen` (volgorde maakt niet uit), anders 0.
 
-### Volgorde — speler zet items op de juiste volgorde
+### Volgorde — speler zet vaste items op de juiste volgorde
 
-Bijvoorbeeld een tijdlijn ("zet A, B en C op volgorde") of een ranking ("rangschik alle
-spelers"). Elk item krijgt een dropdown (positie 1, 2, 3, ...); de bevestigknop wordt pas
-actief als elke positie precies één keer gebruikt is.
+Bijvoorbeeld een tijdlijn ("zet A, B en C op volgorde", inhoud staat op het scherm). Elk item
+krijgt een dropdown (positie 1, 2, 3, ...); de bevestigknop wordt pas actief als elke positie
+precies één keer gebruikt is.
 
 - `vraag_type = 'volgorde'`
-- `opties`: vaste items om te ordenen (bv. `["A", "B", "C"]`) — laat dit leeg/`null` om in
-  plaats daarvan **alle meespelende deelnemers** te laten rangschikken (voor een
-  "rank de spelers"-vraag); de spelerslijst hoeft dan niet vooraf bekend te zijn.
-- `juiste_volgorde`: JSON-array met de juiste volgorde, bv. `["C", "A", "B"]` of een geordende
-  namenlijst.
-- Scoren: **deelpunten** naar rato van het aantal juiste posities (`punten × aantal_juist /
-  aantal_items`, afgerond) — zo levert een bijna-goede ranking van bijvoorbeeld 10 spelers nog
-  iets op. Bij een teamronde (`is_team_vraag = true`) erft de teamgenoot alleen de volle punten
-  als de volgorde **volledig** juist is (zelfde regel als "minstens één had het 100% goed" bij
-  andere teamvragen).
+- `opties`: de vaste items om te ordenen, bv. `["A", "B", "C"]`
+- `juiste_volgorde`: JSON-array met de juiste volgorde, bv. `["C", "A", "B"]`
+- Scoren: **alles-of-niets** — **1 punt** bij een volledig juiste volgorde, anders 0. Bij een
+  teamronde (`is_team_vraag = true`) erft de teamgenoot het punt alleen als de volgorde
+  volledig juist is (zelfde regel als "minstens één had het 100% goed" bij andere teamvragen).
 
-**Let op:** als er tijdens een selectie- of volgordevraag een nieuwe speler meedoet, wordt bij
-andere spelers die nog aan het kiezen zijn het scherm ververst en hun nog-niet-verzonden keuze
-gereset (ze kunnen gewoon opnieuw kiezen — er gaat niets verloren, want er is nog niets
-verzonden). Voor een informeel event is dat een acceptabel risico; iedereen is in de praktijk
-al aangesloten vóórdat de quiz start.
+### Ranking — speler rangschikt alle meespelende deelnemers
+
+Bijvoorbeeld "rangschik alle spelers van 1 tot 10 op wie het eerst zou trouwen". Zelfde
+dropdown-UI als bij `volgorde`, maar de te ordenen items zijn altijd **alle meespelende
+deelnemers**, zoals een vaste lijst van namen (die hoeven niet allemaal mee te spelen in de
+app — denk aan "rangschik alle Versgezel", ook wie geen telefoon gebruikt) en de puntentelling
+is een vaste schaal in plaats van alles-of-niets:
+
+- `vraag_type = 'ranking'`
+- `opties`: de namen om te rangschikken, bv. `["Milan", "David", "Jorn", ...]`
+- `juiste_volgorde`: JSON-array met de juiste volgorde van namen, van 1e tot laatste
+- `punten` wordt genegeerd — de score is een vaste schaal op basis van het aantal juiste
+  posities: **volledig juist = 5 punten**, **5 t/m 9 juist = 3 punten**, **minder dan 5 juist =
+  0 punten**.
+
+**Let op:** als er tijdens een selectie-, volgorde- of ranking-vraag een nieuwe speler meedoet,
+wordt bij andere spelers die nog aan het kiezen zijn het scherm ververst en hun
+nog-niet-verzonden keuze gereset (ze kunnen gewoon opnieuw kiezen — er gaat niets verloren,
+want er is nog niets verzonden). Voor een informeel event is dat een acceptabel risico;
+iedereen is in de praktijk al aangesloten vóórdat de quiz start.
 
 **Migratie voor een al bestaand Supabase-project**: draai dit eenmalig in de SQL Editor
 (nieuwe installaties krijgen dit al via `schema.sql`):
 
 ```sql
 alter table questions add column if not exists vraag_type text not null default 'mc';
-alter table questions add constraint questions_vraag_type_check check (vraag_type in ('mc', 'selectie', 'volgorde'));
+alter table questions add constraint questions_vraag_type_check check (vraag_type in ('mc', 'selectie', 'volgorde', 'ranking'));
 alter table questions alter column opties drop not null;
 alter table questions alter column correct_index drop not null;
 alter table questions add column if not exists juiste_namen jsonb;
 alter table questions add column if not exists juiste_volgorde jsonb;
+alter table questions alter column punten set default 1;
 
 alter table answers add column if not exists gekozen_namen jsonb;
 alter table answers add column if not exists gekozen_volgorde jsonb;

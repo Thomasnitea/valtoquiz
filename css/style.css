@@ -115,13 +115,6 @@ body.speler .optie-knop:active {
   border-color: var(--kleur-accent);
 }
 
-body.speler .countdown {
-  font-size: 2rem;
-  font-weight: 700;
-  color: var(--kleur-accent);
-  margin: 8px 0;
-}
-
 body.speler .vraag-nummer {
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -310,12 +303,6 @@ body.host .opties-lijst li {
   background: var(--kleur-kaart);
   border-radius: 12px;
   padding: 20px;
-}
-
-body.host .countdown {
-  font-size: 3rem;
-  font-weight: 700;
-  color: var(--kleur-accent);
 }
 
 body.host .correct-antwoord {

@@ -51,7 +51,7 @@
     return question.is_team_vraag ? `<p class="team-badge">Teamronde</p>` : '';
   }
 
-  const TYPE_LABELS = { selectie: 'Selectie', volgorde: 'Volgorde' };
+  const TYPE_LABELS = { selectie: 'Selectie', volgorde: 'Volgorde', ranking: 'Ranking' };
 
   function typeBadge() {
     const label = TYPE_LABELS[question.vraag_type];
@@ -62,12 +62,6 @@
     if (question.vraag_type === 'selectie') {
       return `<p class="vraag-uitleg">Spelers kiezen max. 4 namen uit alle deelnemers.</p>`;
     }
-    if (question.vraag_type === 'volgorde') {
-      if (question.opties && question.opties.length) {
-        return `<ul class="opties-lijst">${question.opties.map((o) => `<li>${escapeHtml(o)}</li>`).join('')}</ul>`;
-      }
-      return `<p class="vraag-uitleg">Spelers rangschikken alle deelnemers (${players.length}).</p>`;
-    }
     return `<ul class="opties-lijst">${question.opties.map((o) => `<li>${escapeHtml(o)}</li>`).join('')}</ul>`;
   }
 
@@ -76,38 +70,52 @@
       const namen = Array.isArray(question.juiste_namen) ? question.juiste_namen : [];
       return escapeHtml(namen.join(', '));
     }
-    if (question.vraag_type === 'volgorde') {
+    if (question.vraag_type === 'volgorde' || question.vraag_type === 'ranking') {
       const volgorde = Array.isArray(question.juiste_volgorde) ? question.juiste_volgorde : [];
       return escapeHtml(volgorde.join(' → '));
     }
     return escapeHtml(question.opties[question.correct_index]);
   }
 
+  // Onthoudt voor welke (fase, vraag)-combinatie we al automatisch zijn doorgegaan,
+  // zodat een her-render (door een onschuldige realtime-update) dat niet nog eens doet.
+  let laatsteAutoKey = null;
+
   function renderVraag() {
     const aantalGeantwoord = answersForQuestion.length;
+    const iedereenKlaar = players.length > 0 && aantalGeantwoord >= players.length;
+    const key = `vraag:${question.id}`;
+    if (iedereenKlaar && laatsteAutoKey !== key) {
+      laatsteAutoKey = key;
+      onthulAntwoord();
+    }
     render(`
       <div class="host-scherm vraag">
         <p class="vraag-nummer">Vraag ${question.volgorde} / ${questions.length}</p>
         ${teamBadge()}
         ${typeBadge()}
-        <h1>${escapeHtml(question.tekst)}</h1>
         ${optiesHtml()}
-        <p id="countdown" class="countdown"></p>
         <p class="teller">${aantalGeantwoord} / ${players.length} heeft geantwoord</p>
         <button id="onthul-btn">Onthul antwoord</button>
       </div>
     `);
     document.getElementById('onthul-btn').addEventListener('click', onthulAntwoord);
-    startCountdown();
   }
 
   function renderOnthulling() {
     const aantalGoed = answersForQuestion.filter((a) => a.is_correct).length;
+    const vraagId = question.id;
+    const key = `onthulling:${vraagId}`;
+    if (laatsteAutoKey !== key) {
+      laatsteAutoKey = key;
+      setTimeout(() => {
+        if (quizState.fase === 'onthulling' && quizState.current_question_id === vraagId) toonLeaderboard();
+      }, 5000);
+    }
     render(`
       <div class="host-scherm onthulling">
         ${teamBadge()}
         ${typeBadge()}
-        <h1>${escapeHtml(question.tekst)}</h1>
         <p class="correct-antwoord">Juiste antwoord: <strong>${juisteAntwoordHtml()}</strong></p>
         <p class="teller">${aantalGoed} / ${answersForQuestion.length} had het goed</p>
         <button id="leaderboard-btn">Toon tussenstand</button>
@@ -119,6 +127,14 @@
   async function renderLeaderboard() {
     const top = await fetchLeaderboard(10);
     const isLaatsteVraag = question.volgorde >= questions.length;
+    const vraagId = question.id;
+    const key = `leaderboard:${vraagId}`;
+    if (laatsteAutoKey !== key) {
+      laatsteAutoKey = key;
+      setTimeout(() => {
+        if (quizState.fase === 'leaderboard' && quizState.current_question_id === vraagId) volgendeVraagOfKlaar();
+      }, 30000);
+    }
     render(`
       <div class="host-scherm leaderboard">
         <h1>Tussenstand</h1>
@@ -147,28 +163,6 @@
       </div>
     `);
     document.getElementById('reset-btn').addEventListener('click', resetQuiz);
-  }
-
-  let countdownTimer = null;
-  function clearCountdown() {
-    if (countdownTimer) {
-      clearInterval(countdownTimer);
-      countdownTimer = null;
-    }
-  }
-  function startCountdown() {
-    clearCountdown();
-    const el = document.getElementById('countdown');
-    if (!el || !quizState.question_started_at) return;
-    const deadline =
-      new Date(quizState.question_started_at).getTime() + question.tijdslimiet_sec * 1000;
-    function tick() {
-      const remaining = Math.max(0, Math.round((deadline - Date.now()) / 1000));
-      el.textContent = remaining + 's';
-      if (remaining <= 0) clearCountdown();
-    }
-    tick();
-    countdownTimer = setInterval(tick, 250);
   }
 
   async function fetchLeaderboard(limit) {
