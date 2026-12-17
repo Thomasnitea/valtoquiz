@@ -246,14 +246,16 @@ body.speler .team-selectie .vraag-nummer {
   color: var(--kleur-accent);
 }
 
-body.speler .team-lijst {
+body.speler .team-lijst,
+body.speler .spelerslijst {
   display: grid;
   grid-template-columns: 1fr;
   gap: 12px;
   margin-top: 20px;
 }
 
-body.speler .team-knop {
+body.speler .team-knop,
+body.speler .speler-knop {
   padding: 18px;
   font-size: 1.2rem;
   background: #1a1a1a;
@@ -261,7 +263,8 @@ body.speler .team-knop {
   color: #fff;
 }
 
-body.speler .team-knop:active {
+body.speler .team-knop:active,
+body.speler .speler-knop:active {
   border-color: var(--kleur-accent);
 }
 

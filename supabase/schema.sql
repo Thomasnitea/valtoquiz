@@ -4,7 +4,7 @@
 -- Spelers die meedoen
 create table if not exists players (
   id uuid primary key default gen_random_uuid(),
-  naam text not null,
+  naam text not null unique, -- spelers kiezen hun naam uit een vaste lijst, zie js/speler.js
   created_at timestamptz not null default now(),
   -- Teamronde-koppeling: geldt alleen voor de vraag in team_koppel_vraag_id, wordt elke
   -- teamronde opnieuw overschreven (je kiest per ronde een teamgenoot).

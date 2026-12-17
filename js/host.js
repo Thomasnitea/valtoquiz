@@ -1,5 +1,7 @@
 (function () {
   const app = document.getElementById('app');
+  // Deze spelers starten met een handicap van -5 punten (zie ook js/speler.js).
+  const START_HANDICAP = { Sjors: -5, Jorn: -5, Kees: -5, Tim: -5 };
   let supabase = null;
   let quizState = null;
   let questions = []; // alle vragen, gesorteerd op volgorde
@@ -172,7 +174,9 @@
   async function fetchLeaderboard(limit) {
     const { data: answers } = await supabase.from('answers').select('player_id, punten_behaald');
     const scores = {};
-    players.forEach((p) => (scores[p.id] = { player_id: p.id, naam: p.naam, score: 0 }));
+    players.forEach(
+      (p) => (scores[p.id] = { player_id: p.id, naam: p.naam, score: START_HANDICAP[p.naam] || 0 })
+    );
     (answers || []).forEach((a) => {
       if (scores[a.player_id]) scores[a.player_id].score += a.punten_behaald;
     });

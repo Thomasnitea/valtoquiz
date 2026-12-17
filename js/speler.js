@@ -1,6 +1,10 @@
 (function () {
   const STORAGE_KEY = 'valtoQuizPlayer';
   const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+  // Vaste spelerslijst voor dit event: spelers kiezen hun naam i.p.v. die in te typen.
+  const SPELERS_LIJST = ['Kars', 'Nils', 'Sjors', 'Sven', 'Milan', 'Jorn', 'Tim', 'Kees'];
+  // Deze spelers starten met een handicap van -5 punten.
+  const START_HANDICAP = { Sjors: -5, Jorn: -5, Kees: -5, Tim: -5 };
   const app = document.getElementById('app');
 
   let supabase = null;
@@ -36,35 +40,41 @@
     `);
   }
 
-  function renderJoinForm(errorMsg) {
+  async function renderJoinForm(errorMsg) {
+    const { data: bestaande } = await supabase.from('players').select('naam');
+    const bezetteNamen = new Set((bestaande || []).map((p) => p.naam));
+    const beschikbaar = SPELERS_LIJST.filter((naam) => !bezetteNamen.has(naam));
+
     render(`
       <div class="card">
         <h1>Doe mee met de quiz</h1>
-        <form id="join-form">
-          <label for="naam">Jouw naam</label>
-          <input id="naam" name="naam" type="text" maxlength="30" autocomplete="off" required />
-          <button type="submit">Meedoen</button>
-        </form>
+        ${
+          beschikbaar.length
+            ? `<p>Kies je naam</p>
+               <div class="spelerslijst">
+                 ${beschikbaar
+                   .map((naam) => `<button class="speler-knop" data-naam="${escapeHtml(naam)}">${escapeHtml(naam)}</button>`)
+                   .join('')}
+               </div>`
+            : `<p>Alle spelers hebben zich al aangemeld.</p>`
+        }
         ${errorMsg ? `<p class="error">${errorMsg}</p>` : ''}
       </div>
     `);
-    document.getElementById('join-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const naam = document.getElementById('naam').value.trim();
-      if (!naam) return;
-      const { data, error } = await supabase
-        .from('players')
-        .insert({ naam })
-        .select()
-        .single();
-      if (error) {
-        renderJoinForm('Kon niet meedoen, probeer het opnieuw.');
-        return;
-      }
-      player = { id: data.id, naam: data.naam };
-      storePlayer(player);
-      await refreshAndRender();
+    document.querySelectorAll('.speler-knop').forEach((btn) => {
+      btn.addEventListener('click', () => kiesSpeler(btn.dataset.naam));
     });
+  }
+
+  async function kiesSpeler(naam) {
+    const { data, error } = await supabase.from('players').insert({ naam }).select().single();
+    if (error) {
+      renderJoinForm('Die naam is net al gekozen door iemand anders, kies een andere.');
+      return;
+    }
+    player = { id: data.id, naam: data.naam };
+    storePlayer(player);
+    await refreshAndRender();
   }
 
   function renderWachten() {
@@ -437,7 +447,9 @@
     const { data: players } = await supabase.from('players').select('id, naam');
     const { data: answers } = await supabase.from('answers').select('player_id, punten_behaald');
     const scores = {};
-    (players || []).forEach((p) => (scores[p.id] = { player_id: p.id, naam: p.naam, score: 0 }));
+    (players || []).forEach(
+      (p) => (scores[p.id] = { player_id: p.id, naam: p.naam, score: START_HANDICAP[p.naam] || 0 })
+    );
     (answers || []).forEach((a) => {
       if (scores[a.player_id]) scores[a.player_id].score += a.punten_behaald;
     });

@@ -11,9 +11,10 @@ HTML/CSS/JavaScript zonder build-stap.
   se geprojecteerd). Bedient de quiz: QR-code tonen, vraag starten, antwoord onthullen,
   tussenstand tonen, volgende vraag. Toont de volledige vraag + antwoorden, puur voor je
   eigen controle.
-- `speler.html` + `js/speler.js` — het telefoonscherm voor deelnemers. Naam invullen, en per
-  vraag alleen "Vraag {nummer}" + vier letterknoppen A/B/C/D (geen vraagtekst) — handig als
-  de echte vraag/afbeelding al op een ander scherm (bv. een Canva-presentatie) te zien is.
+- `speler.html` + `js/speler.js` — het telefoonscherm voor deelnemers. Naam kiezen uit een
+  vaste lijst, en per vraag alleen "Vraag {nummer}" + vier letterknoppen A/B/C/D (geen
+  vraagtekst) — handig als de echte vraag/afbeelding al op een ander scherm (bv. een
+  Canva-presentatie) te zien is.
 - `leaderboard.html` + `js/leaderboard.js` — los scherm voor een 2e beeldscherm/TV: toont
   continu de actuele totaalstand, onafhankelijk van welke vraag er actief is.
 - Supabase (Postgres + Realtime) houdt spelers, vragen, antwoorden en de huidige quizfase
@@ -166,11 +167,34 @@ alter table answers add column if not exists gekozen_namen jsonb;
 alter table answers add column if not exists gekozen_volgorde jsonb;
 ```
 
+## Vaste spelerslijst en startscore
+
+Voor dit event kiezen deelnemers hun naam uit een vaste lijst op `speler.html` in plaats van
+die zelf in te typen — voorkomt typefouten/dubbele namen. Daarnaast starten een paar spelers
+met een handicap (bv. omdat ze al eens hebben meegedaan).
+
+Beide staan hardcoded in de code (bewust geen database-tabel, want dit is per event anders):
+
+- `js/speler.js`: `SPELERS_LIJST` (de namen waaruit gekozen kan worden; een naam verdwijnt
+  uit de lijst zodra iemand 'm gekozen heeft — `players.naam` heeft een `unique`-constraint
+  als extra vangnet tegen twee mensen die tegelijk dezelfde naam kiezen).
+- `js/speler.js` én `js/host.js`: `START_HANDICAP` (naam → startpunten, bv. `{ Sjors: -5 }`) —
+  pas dit object in **beide** bestanden aan voor een volgend event, anders klopt de
+  tussenstand niet meer op alle schermen.
+
+**Migratie voor een al bestaand Supabase-project**: draai dit eenmalig in de SQL Editor
+(nieuwe installaties krijgen dit al via `schema.sql`) — dit kan alleen als er nog geen twee
+spelers met dezelfde naam zijn aangemeld:
+
+```sql
+alter table players add constraint players_naam_key unique (naam);
+```
+
 ## Bekende beperkingen
 
 Dit is bewust simpel gehouden voor een eenmalig, informeel event:
 
-- **Geen inloggen/accounts** — deelnemers hoeven alleen een naam in te vullen.
+- **Geen inloggen/accounts** — deelnemers hoeven alleen hun naam uit de lijst te kiezen.
 - **Geen bescherming tegen handige deelnemers**: omdat er geen eigen backend is, zou een
   technisch onderlegde deelnemer in theorie via de browserconsole het juiste antwoord
   kunnen opvragen of een score kunnen vervalsen. Voor een vriendengroep/teamuitje is dat
