@@ -35,7 +35,8 @@ HTML/CSS/JavaScript zonder build-stap.
    `vraag_type` (`mc`, `selectie`, `volgorde` of `ranking`, zie
    [Vraagtypes: selectie, volgorde en ranking](#vraagtypes-selectie-volgorde-en-ranking)), `opties`
    (JSON-array met antwoordopties, bij `mc`), `correct_index` (0-based index van het juiste
-   antwoord in `opties`, bij `mc`), `punten`, `is_team_vraag` (`true` voor een teamronde, zie
+   antwoord in `opties`, bij `mc`), `punten`, `is_team_vraag` (`true` voor een teamronde) en
+   `team_ronde` (zelfde getal voor alle opeenvolgende vragen van die teamronde, zie
    [Teamrondes](#teamrondes)). `tijdslimiet_sec` staat nog in het schema maar wordt niet meer
    gebruikt — zie [Automatisch verlopen, geen timer per vraag](#automatisch-verlopen-geen-timer-per-vraag).
 4. **API-sleutels invullen**: ga naar Project Settings → API in Supabase, kopieer de
@@ -104,13 +105,17 @@ meer antwoordt, klik je gewoon handmatig door zodat de quiz niet vast komt te zi
 Sommige vragen kunnen een **teamronde** zijn: spelers vormen een duo, en als één van de
 twee teamgenoten het goede antwoord geeft, krijgen **beiden** de punten.
 
-- **Markeren**: zet `is_team_vraag = true` op die vraag in de `questions`-tabel.
-- **Koppelen**: je kiest per teamronde opnieuw een teamgenoot (geen vaste partner voor het
-  hele event). Zodra zo'n vraag langskomt en je nog geen teamgenoot hebt gekozen vóór déze
-  vraag, toont `speler.html` een donker "Kies je teamgenoot"-scherm met een lijst van de
-  andere meespelende spelers. Kies je iemand, dan is die koppeling voor beiden meteen
-  vastgelegd — de ander schakelt automatisch door naar de normale vraag, zonder zelf iets
-  te hoeven doen.
+- **Markeren**: zet `is_team_vraag = true` op die vraag in de `questions`-tabel, én geef alle
+  opeenvolgende vragen die bij dezelfde teamronde horen hetzelfde getal in `team_ronde` (bv.
+  alle 15 "Wie staat erop?"-vragen krijgen `team_ronde = 1`). Een nieuwe teamronde (een nieuw
+  getal) betekent een nieuwe teamgenoot-keuze.
+- **Koppelen**: je kiest **één keer per teamronde** (per `team_ronde`-getal) een teamgenoot,
+  niet opnieuw bij elke losse vraag binnen die ronde. Zodra de eerste vraag van een nieuwe
+  teamronde langskomt en je nog geen teamgenoot hebt gekozen voor déze ronde, toont
+  `speler.html` een donker "Kies je teamgenoot"-scherm met een lijst van de andere
+  meespelende spelers. Kies je iemand, dan is die koppeling voor beiden meteen vastgelegd en
+  blijft die gelden voor alle verdere vragen in dezelfde ronde — de ander schakelt automatisch
+  door naar de normale vraag, zonder zelf iets te hoeven doen.
 - **Scoren**: zodra het juiste antwoord getoond wordt voor een teamvraag (automatisch, of via
   de noodgreep-knop "Onthul antwoord"), verwerkt de app eerst de teamscores: heeft minstens
   één van de twee teamgenoten het goed, dan krijgen beide spelers de punten van die vraag op
@@ -130,6 +135,33 @@ alter table answers alter column gekozen_index drop not null;
 
 create policy "anon kan spelers updaten (team)" on players for update using (true);
 create policy "anon kan antwoorden updaten (team)" on answers for update using (true);
+```
+
+**Migratie: teamgenoot kiezen per teamronde i.p.v. per losse vraag** (project dat de migratie
+hierboven al heeft gedraaid, draait dit er eenmalig bovenop; nieuwe installaties krijgen dit
+al via `schema.sql`):
+
+```sql
+alter table players drop constraint if exists players_team_koppel_vraag_id_fkey;
+alter table players rename column team_koppel_vraag_id to team_koppel_ronde;
+alter table questions add column if not exists team_ronde int;
+
+-- Vul team_ronde automatisch in: elke aaneengesloten reeks teamvragen (is_team_vraag = true,
+-- op volgorde van "volgorde") krijgt hetzelfde getal.
+with genummerd as (
+  select id, volgorde, is_team_vraag,
+    row_number() over (order by volgorde)
+      - row_number() over (partition by is_team_vraag order by volgorde) as blok
+  from questions
+)
+update questions q
+set team_ronde = sub.team_ronde
+from (
+  select id, dense_rank() over (order by blok) as team_ronde
+  from genummerd
+  where is_team_vraag
+) sub
+where q.id = sub.id;
 ```
 
 ## Vraagtypes: selectie, volgorde en ranking

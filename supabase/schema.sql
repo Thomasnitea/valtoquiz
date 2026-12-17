@@ -6,10 +6,10 @@ create table if not exists players (
   id uuid primary key default gen_random_uuid(),
   naam text not null unique, -- spelers kiezen hun naam uit een vaste lijst, zie js/speler.js
   created_at timestamptz not null default now(),
-  -- Teamronde-koppeling: geldt alleen voor de vraag in team_koppel_vraag_id, wordt elke
-  -- teamronde opnieuw overschreven (je kiest per ronde een teamgenoot).
+  -- Teamronde-koppeling: je kiest één keer een teamgenoot per teamronde (zie
+  -- questions.team_ronde), niet opnieuw bij elke losse vraag binnen die ronde.
   teamgenoot_id uuid references players(id),
-  team_koppel_vraag_id int
+  team_koppel_ronde int
 );
 
 -- Quizvragen
@@ -29,12 +29,12 @@ create table if not exists questions (
   juiste_volgorde jsonb,       -- volgorde/ranking: de juiste volgorde als array, bv. ["C", "A", "B"]
   punten int not null default 1,
   tijdslimiet_sec int not null default 20,
-  is_team_vraag boolean not null default false -- true = teamronde (score voor beiden bij 1 goed antwoord)
+  is_team_vraag boolean not null default false, -- true = teamronde (score voor beiden bij 1 goed antwoord)
+  -- Groepeert opeenvolgende teamvragen die bij dezelfde teamronde horen (bv. alle 15
+  -- "Wie staat erop?"-vragen delen hetzelfde getal): spelers kiezen hun teamgenoot maar
+  -- één keer per team_ronde, niet opnieuw bij elke vraag. Leeg/null voor niet-teamvragen.
+  team_ronde int
 );
-
-alter table players
-  add constraint players_team_koppel_vraag_id_fkey
-  foreign key (team_koppel_vraag_id) references questions(id);
 
 -- Antwoorden van spelers
 create table if not exists answers (
@@ -90,10 +90,10 @@ create policy "anon kan quiz_state aanpassen" on quiz_state for update using (tr
 
 -- Voorbeeldvragen (pas aan of vul aan naar wens)
 -- Een goed antwoord is 1 punt waard (uitzondering: "ranking", zie hieronder).
-insert into questions (volgorde, tekst, vraag_type, opties, correct_index, punten, tijdslimiet_sec, is_team_vraag) values
-  (1, 'Wat is de hoofdstad van Nederland?', 'mc', '["Rotterdam", "Amsterdam", "Utrecht", "Den Haag"]', 1, 1, 20, false),
-  (2, 'In welk jaar is CKV Valto opgericht?', 'mc', '["1920", "1935", "1950", "1965"]', 1, 1, 20, false),
-  (3, 'Hoeveel spelers staan er bij korfbal per team op het veld?', 'mc', '["6", "8", "11", "7"]', 1, 1, 20, true)
+insert into questions (volgorde, tekst, vraag_type, opties, correct_index, punten, tijdslimiet_sec, is_team_vraag, team_ronde) values
+  (1, 'Wat is de hoofdstad van Nederland?', 'mc', '["Rotterdam", "Amsterdam", "Utrecht", "Den Haag"]', 1, 1, 20, false, null),
+  (2, 'In welk jaar is CKV Valto opgericht?', 'mc', '["1920", "1935", "1950", "1965"]', 1, 1, 20, false, null),
+  (3, 'Hoeveel spelers staan er bij korfbal per team op het veld?', 'mc', '["6", "8", "11", "7"]', 1, 1, 20, true, 1)
 on conflict do nothing;
 
 -- Voorbeeld van een "selectie"-vraag (speler wijst 1-4 medespelers aan): vul "juiste_namen"
@@ -104,8 +104,8 @@ on conflict do nothing;
 
 -- Voorbeeld van een "volgorde"-vraag met vaste items (A/B/C, inhoud staat op het scherm):
 -- alleen een volledig juiste volgorde levert punten op (alles-of-niets).
-insert into questions (volgorde, tekst, vraag_type, opties, juiste_volgorde, punten, tijdslimiet_sec, is_team_vraag) values
-  (5, 'Voorbeeld: zet A, B en C op de juiste volgorde', 'volgorde', '["A", "B", "C"]', '["C", "A", "B"]', 1, 20, true)
+insert into questions (volgorde, tekst, vraag_type, opties, juiste_volgorde, punten, tijdslimiet_sec, is_team_vraag, team_ronde) values
+  (5, 'Voorbeeld: zet A, B en C op de juiste volgorde', 'volgorde', '["A", "B", "C"]', '["C", "A", "B"]', 1, 20, true, 2)
 on conflict do nothing;
 
 -- Voorbeeld van een "ranking"-vraag (vaste namenlijst rangschikken): "punten" wordt genegeerd

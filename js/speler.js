@@ -319,14 +319,14 @@
   async function kiesTeamgenoot(teamgenootId) {
     await supabase
       .from('players')
-      .update({ teamgenoot_id: teamgenootId, team_koppel_vraag_id: question.id })
+      .update({ teamgenoot_id: teamgenootId, team_koppel_ronde: question.team_ronde })
       .eq('id', player.id);
     await supabase
       .from('players')
-      .update({ teamgenoot_id: player.id, team_koppel_vraag_id: question.id })
+      .update({ teamgenoot_id: player.id, team_koppel_ronde: question.team_ronde })
       .eq('id', teamgenootId);
     player.teamgenoot_id = teamgenootId;
-    player.team_koppel_vraag_id = question.id;
+    player.team_koppel_ronde = question.team_ronde;
     renderCurrentState();
   }
 
@@ -441,12 +441,12 @@
     if (!player) return;
     const { data } = await supabase
       .from('players')
-      .select('teamgenoot_id, team_koppel_vraag_id')
+      .select('teamgenoot_id, team_koppel_ronde')
       .eq('id', player.id)
       .maybeSingle();
     if (data) {
       player.teamgenoot_id = data.teamgenoot_id;
-      player.team_koppel_vraag_id = data.team_koppel_vraag_id;
+      player.team_koppel_ronde = data.team_koppel_ronde;
     }
   }
 
@@ -472,7 +472,7 @@
       case 'wachten':
         return renderWachten();
       case 'vraag': {
-        if (question.is_team_vraag && player.team_koppel_vraag_id !== question.id) {
+        if (question.is_team_vraag && player.team_koppel_ronde !== question.team_ronde) {
           return renderTeamSelectie();
         }
         if (myAnswer) return renderVerzonden();

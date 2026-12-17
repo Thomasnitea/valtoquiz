@@ -234,7 +234,7 @@
   async function loadPlayers() {
     const { data } = await supabase
       .from('players')
-      .select('id, naam, teamgenoot_id, team_koppel_vraag_id')
+      .select('id, naam, teamgenoot_id, team_koppel_ronde')
       .order('created_at');
     players = data || [];
   }
@@ -247,7 +247,7 @@
     const verwerkt = new Set();
     for (const speler of players) {
       if (verwerkt.has(speler.id)) continue;
-      if (speler.team_koppel_vraag_id !== q.id || !speler.teamgenoot_id) continue;
+      if (speler.team_koppel_ronde !== q.team_ronde || !speler.teamgenoot_id) continue;
       const partnerId = speler.teamgenoot_id;
       verwerkt.add(speler.id);
       verwerkt.add(partnerId);
