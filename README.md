@@ -11,14 +11,16 @@ HTML/CSS/JavaScript zonder build-stap.
   se geprojecteerd). Toont QR-code/start-knop, en daarna per vraag de antwoordopties en een
   teller "X / Y heeft geantwoord", puur voor je eigen controle (de vraagtekst zelf staat al
   in Canva). Geen timer: zodra iedereen heeft geantwoord, gaat de app vanzelf door naar het
-  juiste antwoord, dan de tussenstand (max. 6 sec) en de volgende vraag — zie
+  juiste antwoord, dan de tussenstand (max. 4 sec) en de volgende vraag — zie
   [Automatisch verlopen, geen timer per vraag](#automatisch-verlopen-geen-timer-per-vraag).
 - `speler.html` + `js/speler.js` — het telefoonscherm voor deelnemers. Naam kiezen uit een
   vaste lijst, en per vraag alleen "Vraag {nummer}" + vier letterknoppen A/B/C/D (geen
   vraagtekst) — handig als de echte vraag/afbeelding al op een ander scherm (bv. een
   Canva-presentatie) te zien is.
 - `leaderboard.html` + `js/leaderboard.js` — los scherm voor een 2e beeldscherm/TV: toont
-  continu de actuele totaalstand, onafhankelijk van welke vraag er actief is.
+  continu de actuele totaalstand, onafhankelijk van welke vraag er actief is. De score wordt
+  pas bijgewerkt zodra een vraag niet meer open staat (iedereen heeft geantwoord) — terwijl
+  er nog gestemd wordt, blijft de vorige stand zichtbaar.
 - Supabase (Postgres + Realtime) houdt spelers, vragen, antwoorden en de huidige quizfase
   bij; alle schermen abonneren zich hierop zodat ze automatisch meebewegen.
 
@@ -79,7 +81,7 @@ publiek te laten zien:
 4. Per vraag: toon de vraag op Canva, klik "Start quiz"/"Volgende vraag" zodat dat
    vraagnummer opent voor stemmen. Daarna hoef je niets meer te klikken: zodra iedereen
    geantwoord heeft, toont de app vanzelf het juiste antwoord en daarna de tussenstand
-   (max. 6 sec), en gaat dan automatisch door naar de volgende vraag — blader op dat moment
+   (max. 4 sec), en gaat dan automatisch door naar de volgende vraag — blader op dat moment
    zelf door naar de volgende Canva-slide. Zie
    [Automatisch verlopen, geen timer per vraag](#automatisch-verlopen-geen-timer-per-vraag)
    voor de knoppen die je als noodgreep kunt gebruiken.
@@ -92,8 +94,8 @@ de vraag blijft gewoon open totdat **alle** aangemelde spelers hebben geantwoord
 zo is, verloopt de rest vanzelf, zonder dat jij hoeft te klikken:
 
 1. **Vraag** → zodra iedereen heeft geantwoord: automatisch door naar **juiste antwoord**.
-2. **Juiste antwoord** (5 sec) → automatisch door naar **tussenstand**.
-3. **Tussenstand** (max. 6 sec) → automatisch door naar de **volgende vraag** (of de
+2. **Juiste antwoord** (3 sec) → automatisch door naar **tussenstand**.
+3. **Tussenstand** (max. 4 sec) → automatisch door naar de **volgende vraag** (of de
    eindstand, na de laatste vraag).
 
 De knoppen "Onthul antwoord" / "Toon tussenstand" / "Volgende vraag" op `index.html` blijven

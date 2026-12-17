@@ -24,13 +24,17 @@
   }
 
   async function fetchLeaderboard() {
+    const { data: state } = await supabase.from('quiz_state').select('fase, current_question_id').eq('id', 1).single();
     const { data: players } = await supabase.from('players').select('id, naam');
-    const { data: answers } = await supabase.from('answers').select('player_id, punten_behaald');
+    const { data: answers } = await supabase.from('answers').select('player_id, punten_behaald, question_id');
     const scores = {};
     (players || []).forEach(
       (p) => (scores[p.id] = { naam: p.naam, score: START_HANDICAP[p.naam] || 0 })
     );
     (answers || []).forEach((a) => {
+      // Zolang de huidige vraag nog openstaat, de score ervoor nog niet meetellen: pas
+      // zichtbaar zodra iedereen heeft geantwoord (fase is dan niet meer 'vraag').
+      if (state && state.fase === 'vraag' && a.question_id === state.current_question_id) return;
       if (scores[a.player_id]) scores[a.player_id].score += a.punten_behaald;
     });
     return Object.values(scores).sort((a, b) => b.score - a.score);
@@ -62,6 +66,7 @@
       .channel('leaderboard_scherm')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'answers' }, renderLeaderboard)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'players' }, renderLeaderboard)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'quiz_state' }, renderLeaderboard)
       .subscribe();
   }
 

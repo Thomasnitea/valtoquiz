@@ -110,7 +110,7 @@
       laatsteAutoKey = key;
       setTimeout(() => {
         if (quizState.fase === 'onthulling' && quizState.current_question_id === vraagId) toonLeaderboard();
-      }, 5000);
+      }, 3000);
     }
     render(`
       <div class="host-scherm onthulling">
@@ -133,7 +133,7 @@
       laatsteAutoKey = key;
       setTimeout(() => {
         if (quizState.fase === 'leaderboard' && quizState.current_question_id === vraagId) volgendeVraagOfKlaar();
-      }, 6000);
+      }, 4000);
     }
     render(`
       <div class="host-scherm leaderboard">
