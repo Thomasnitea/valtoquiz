@@ -133,7 +133,7 @@
       laatsteAutoKey = key;
       setTimeout(() => {
         if (quizState.fase === 'leaderboard' && quizState.current_question_id === vraagId) volgendeVraagOfKlaar();
-      }, 30000);
+      }, 6000);
     }
     render(`
       <div class="host-scherm leaderboard">

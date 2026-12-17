@@ -11,7 +11,7 @@ HTML/CSS/JavaScript zonder build-stap.
   se geprojecteerd). Toont QR-code/start-knop, en daarna per vraag de antwoordopties en een
   teller "X / Y heeft geantwoord", puur voor je eigen controle (de vraagtekst zelf staat al
   in Canva). Geen timer: zodra iedereen heeft geantwoord, gaat de app vanzelf door naar het
-  juiste antwoord, dan de tussenstand (max. 30 sec) en de volgende vraag — zie
+  juiste antwoord, dan de tussenstand (max. 6 sec) en de volgende vraag — zie
   [Automatisch verlopen, geen timer per vraag](#automatisch-verlopen-geen-timer-per-vraag).
 - `speler.html` + `js/speler.js` — het telefoonscherm voor deelnemers. Naam kiezen uit een
   vaste lijst, en per vraag alleen "Vraag {nummer}" + vier letterknoppen A/B/C/D (geen
@@ -78,7 +78,7 @@ publiek te laten zien:
 4. Per vraag: toon de vraag op Canva, klik "Start quiz"/"Volgende vraag" zodat dat
    vraagnummer opent voor stemmen. Daarna hoef je niets meer te klikken: zodra iedereen
    geantwoord heeft, toont de app vanzelf het juiste antwoord en daarna de tussenstand
-   (max. 30 sec), en gaat dan automatisch door naar de volgende vraag — blader op dat moment
+   (max. 6 sec), en gaat dan automatisch door naar de volgende vraag — blader op dat moment
    zelf door naar de volgende Canva-slide. Zie
    [Automatisch verlopen, geen timer per vraag](#automatisch-verlopen-geen-timer-per-vraag)
    voor de knoppen die je als noodgreep kunt gebruiken.
@@ -92,7 +92,7 @@ zo is, verloopt de rest vanzelf, zonder dat jij hoeft te klikken:
 
 1. **Vraag** → zodra iedereen heeft geantwoord: automatisch door naar **juiste antwoord**.
 2. **Juiste antwoord** (5 sec) → automatisch door naar **tussenstand**.
-3. **Tussenstand** (max. 30 sec) → automatisch door naar de **volgende vraag** (of de
+3. **Tussenstand** (max. 6 sec) → automatisch door naar de **volgende vraag** (of de
    eindstand, na de laatste vraag).
 
 De knoppen "Onthul antwoord" / "Toon tussenstand" / "Volgende vraag" op `index.html` blijven
